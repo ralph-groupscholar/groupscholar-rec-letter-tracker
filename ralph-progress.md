@@ -1,0 +1,10 @@
+# Ralph Progress Log
+
+## 2026-02-08
+- Created initial Scheme-based CLI to track recommendation letter requests and follow-ups.
+- Added Postgres schema and seed data for production use.
+- Documented usage, setup, and testing.
+
+## 2026-02-08
+- Added overdue and detail commands to surface late requests and follow-up history.
+- Expanded CLI usage docs and tests for new row parsing helper.
