@@ -8,6 +8,7 @@ CLI for tracking scholarship recommendation letter requests, follow-ups, and due
 - Flag upcoming due dates within a configurable window.
 - Surface overdue requests with days overdue.
 - View request detail and follow-up history in one command.
+- Triage open requests with days remaining and follow-up counts.
 - Summarize request counts by status.
 
 ## Tech
@@ -39,6 +40,7 @@ Schema and seed data live in `db/schema.sql` and `db/seed.sql`.
 ./bin/gs-rec-letter due --days 10
 ./bin/gs-rec-letter overdue
 ./bin/gs-rec-letter detail --id 2
+./bin/gs-rec-letter triage
 ./bin/gs-rec-letter summary
 ```
 

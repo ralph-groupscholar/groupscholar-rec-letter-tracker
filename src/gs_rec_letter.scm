@@ -131,6 +131,7 @@
   (print "  gs-rec-letter due [--days 7]")
   (print "  gs-rec-letter overdue")
   (print "  gs-rec-letter detail --id ID")
+  (print "  gs-rec-letter triage")
   (print "  gs-rec-letter summary")
   (print "Environment:")
   (print "  Use GS_REC_DB_URL or DATABASE_URL for Postgres connection."))
@@ -271,6 +272,23 @@
                   (print "date | channel | notes | created")
                   (for-each format-row followups))))))))
 
+(define (handle-triage argv)
+  (let ((rows (db-query (string-append
+                         "SELECT r.id, r.scholar_name, r.recommender_name, r.due_date, r.status, "
+                         "(r.due_date - current_date) AS days_remaining, "
+                         "COALESCE(count(f.id), 0) AS followups, "
+                         "COALESCE(to_char(max(f.followup_date), 'YYYY-MM-DD'), '') AS last_followup "
+                         "FROM " schema ".rec_letter_requests r "
+                         "LEFT JOIN " schema ".rec_letter_followups f ON f.request_id = r.id "
+                         "WHERE r.status <> 'received' "
+                         "GROUP BY r.id "
+                         "ORDER BY days_remaining ASC, r.due_date ASC;"))))
+    (if (null? rows)
+        (print "No open requests.")
+        (begin
+          (print "id | scholar | recommender | due | status | days | followups | last_followup")
+          (for-each format-row rows)))))
+
 (define (handle-summary argv)
   (let ((rows (db-query (string-append
                          "SELECT status, count(*) FROM " schema ".rec_letter_requests "
@@ -294,6 +312,7 @@
       ((string=? cmd "due") (handle-due rest))
       ((string=? cmd "overdue") (handle-overdue rest))
       ((string=? cmd "detail") (handle-detail rest))
+      ((string=? cmd "triage") (handle-triage rest))
       ((string=? cmd "summary") (handle-summary rest))
       (else
        (print "Unknown command: " cmd)
