@@ -20,6 +20,8 @@
 (assert-equal "sql escape" "O''Connor" (sql-escape "O'Connor"))
 (assert-equal "sql escape plain" "plain" (sql-escape "plain"))
 (assert-equal "row list" '("a" "b" "c") (row->list "a\tb\tc"))
+(assert-equal "clean days default" "7" (clean-days "" "7"))
+(assert-equal "clean days override" "14" (clean-days "14" "7"))
 
 (if (> failures 0)
     (begin (print "Tests failed: " failures) (exit 1))

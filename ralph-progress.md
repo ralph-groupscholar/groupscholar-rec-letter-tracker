@@ -10,3 +10,7 @@
 ## 2026-02-08
 - Added overdue and detail commands to surface late requests and follow-up history.
 - Expanded CLI usage docs and tests for new row parsing helper.
+
+## 2026-02-08
+- Added stale command to surface requests without recent follow-ups.
+- Added days validation helper and updated tests and docs.

@@ -121,6 +121,14 @@
           (exit 1))
         val)))
 
+(define (clean-days val default)
+  (let ((use (if (or (not val) (string=? val "")) default val)))
+    (if (string->number use)
+        use
+        (begin
+          (print "Invalid days value: " use)
+          (exit 1)))))
+
 (define (print-usage)
   (print "Group Scholar Rec Letter Tracker")
   (print "Usage:")
@@ -132,6 +140,7 @@
   (print "  gs-rec-letter overdue")
   (print "  gs-rec-letter detail --id ID")
   (print "  gs-rec-letter triage")
+  (print "  gs-rec-letter stale [--days 7]")
   (print "  gs-rec-letter summary")
   (print "Environment:")
   (print "  Use GS_REC_DB_URL or DATABASE_URL for Postgres connection."))
@@ -213,7 +222,7 @@
 
 (define (handle-due argv)
   (let-values (((pos opts) (parse-options argv)))
-    (let* ((days (or (opt opts "days") "7"))
+    (let* ((days (clean-days (opt opts "days") "7"))
            (sql (string-append
                  "SELECT id, scholar_name, recommender_name, due_date, status "
                  "FROM " schema ".rec_letter_requests "
@@ -223,8 +232,8 @@
       (if (null? rows)
           (print "No upcoming due requests.")
           (begin
-            (print "id | scholar | recommender | due | status")
-            (for-each format-row rows))))))
+          (print "id | scholar | recommender | due | status")
+          (for-each format-row rows))))))
 
 (define (handle-overdue argv)
   (let ((rows (db-query (string-append
@@ -238,6 +247,29 @@
         (begin
           (print "id | scholar | recommender | due | status | days_overdue")
           (for-each format-row rows)))))
+
+(define (handle-stale argv)
+  (let-values (((pos opts) (parse-options argv)))
+    (let* ((days (clean-days (opt opts "days") "7"))
+           (sql (string-append
+                 "SELECT r.id, r.scholar_name, r.recommender_name, r.due_date, r.status, "
+                 "COALESCE(to_char(f.last_followup, 'YYYY-MM-DD'), '') AS last_followup, "
+                 "CASE WHEN f.last_followup IS NULL "
+                 "THEN (current_date - r.created_at::date) "
+                 "ELSE (current_date - f.last_followup) END AS days_since_followup "
+                 "FROM " schema ".rec_letter_requests r "
+                 "LEFT JOIN (SELECT request_id, max(followup_date) AS last_followup "
+                 "FROM " schema ".rec_letter_followups GROUP BY request_id) f "
+                 "ON f.request_id = r.id "
+                 "WHERE r.status <> 'received' "
+                 "AND (f.last_followup IS NULL OR f.last_followup <= current_date - interval '" days " days') "
+                 "ORDER BY days_since_followup DESC, r.due_date ASC;"))
+           (rows (db-query sql)))
+      (if (null? rows)
+          (print "No stale requests.")
+          (begin
+            (print "id | scholar | recommender | due | status | last_followup | days_since_followup")
+            (for-each format-row rows))))))
 
 (define (handle-detail argv)
   (let-values (((pos opts) (parse-options argv)))
@@ -311,6 +343,7 @@
       ((string=? cmd "mark-received") (handle-mark-received rest))
       ((string=? cmd "due") (handle-due rest))
       ((string=? cmd "overdue") (handle-overdue rest))
+      ((string=? cmd "stale") (handle-stale rest))
       ((string=? cmd "detail") (handle-detail rest))
       ((string=? cmd "triage") (handle-triage rest))
       ((string=? cmd "summary") (handle-summary rest))
